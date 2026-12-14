@@ -1,0 +1,62 @@
+#  SCREEN
+TILE_SIZE = 48                       # each tile is 48x48 pixels
+COLS = 16                            # tiles across
+ROWS = 12                            # tiles down
+SCREEN_WIDTH = TILE_SIZE * COLS      # 768 pixels
+SCREEN_HEIGHT = TILE_SIZE * ROWS     # 576 pixels
+FPS = 60                             # frames per second
+TITLE = "HUNTED - Finite State Enemy AI"
+GAME_NAME = "HUNTED"
+GAME_SUBTITLE = "Enemies that see, hunt, search & flee"
+ACCENT_COLOR = (255, 150, 50)        # orange accent for the title
+VICTORY_COLOR = (255, 210, 80)       # gold
+DEFEAT_COLOR = (235, 60, 60)         # red
+
+#  COLORS (Red, Green, Blue)
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+
+#  MAP COLORS
+FLOOR_COLOR = (34, 32, 52)       # dark purple-grey
+WALL_COLOR = (90, 90, 110)       # lighter grey
+GRID_COLOR = (45, 43, 65)        # faint grid lines 
+
+# ENTITY COLORS
+ENEMY_COLOR = (200, 60, 60)  #RED 
+
+# UI
+LABEL_FONT_SIZE = 20
+
+#  COMBAT COLORS
+YELLOW = (255, 220, 80)
+HIT_FLASH = (255, 120, 120)
+HP_BG = (90, 20, 20)
+HP_FG = (80, 200, 90)
+
+#  PLAYER COMBAT
+PLAYER_MAX_HP = 100
+PLAYER_DAMAGE = 20
+PLAYER_ATTACK_DURATION = 10      # frames the sword hitbox is active
+PLAYER_ATTACK_COOLDOWN = 25      # frames between swings
+
+#  AI DEBUG COLORS
+PATH_COLOR = (90, 200, 255)      # blue dots = planned A* path
+MEMORY_COLOR = (255, 160, 60)    # orange X = last known player position
+
+#  PROJECTILES
+PROJECTILE_COLOR = (255, 180, 80)
+
+#  DEBUG PANEL
+PANEL_WIDTH = 360
+WINDOW_WIDTH = SCREEN_WIDTH + PANEL_WIDTH    # map + side panel
+PANEL_BG = (18, 18, 26)
+
+#  STATE COLORS (used for labels, vision cones, legend)
+STATE_COLORS = {
+    "Wander": (120, 200, 120),   # green
+    "Ambush": (170, 110, 220),   # purple
+    "Chase":  (255, 150, 50),    # orange
+    "Search": (240, 220, 80),    # yellow
+    "Attack": (235, 60, 60),     # red
+    "Flee":   (80, 160, 255),    # blue
+}

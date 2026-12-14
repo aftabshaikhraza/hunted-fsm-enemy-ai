@@ -1,0 +1,11 @@
+#  Python
+__pycache__/
+*.pyc
+
+#  Mac / editor
+.DS_Store
+.vscode/
+
+#  Screen recordings (too big for GitHub; we'll add GIFs later)
+*.mov
+*.mp4

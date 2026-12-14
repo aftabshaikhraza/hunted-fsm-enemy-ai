@@ -1,0 +1,13 @@
+class World:
+    """Everything the AI needs to know about, in one place."""
+
+    def __init__(self, tilemap, player):
+        self.tilemap = tilemap
+        self.walls = tilemap.walls
+        self.player = player
+        self.enemies = []
+        self.projectiles = []
+        self.alerts = []         # [position, radius, frames_left] for the expanding alert ring
+        self.log = []            # recent state transitions (shown in the panel)
+        self.frame = 0           # frames since start (used for log timestamps)
+        self.end_time = None     # seconds when the game was won or lost
