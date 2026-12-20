@@ -11,3 +11,4 @@ class World:
         self.log = []            # recent state transitions (shown in the panel)
         self.frame = 0           # frames since start (used for log timestamps)
         self.end_time = None     # seconds when the game was won or lost
+        self.seed = None         # map seed (same seed = same layout)

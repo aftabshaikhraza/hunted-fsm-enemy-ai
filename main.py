@@ -1,24 +1,40 @@
+import random
 import pygame
 from settings import *
-from tilemap import TileMap, LEVEL
+from tilemap import TileMap
+from level_gen import generate_level
 from player import Player
 from enemy import Enemy
 from enemy_types import SPIDER, PIG_FOLK
 from world import World
 from debug import draw_debug_under, draw_debug_over, draw_panel
 
+#  ENEMIES PER ROUND
+ENEMY_LINEUP = [SPIDER, SPIDER, PIG_FOLK, PIG_FOLK]
+
+
+def tile_to_spawn(tile, size=36):
+    """Top-left pixel position that centers an entity of this size in a tile."""
+    offset = (TILE_SIZE - size) // 2
+    return tile[0] * TILE_SIZE + offset, tile[1] * TILE_SIZE + offset
+
 
 def create_world():
-    """Build a fresh level. Called at the start and on restart."""
-    tilemap = TileMap(LEVEL)
-    player = Player(100, 100)
+    """Build a fresh random level. Called at the start, on restart, and on N."""
+    seed = random.randint(0, 999999)
+    layout, player_tile, enemy_tiles = generate_level(seed, len(ENEMY_LINEUP))
+
+    tilemap = TileMap(layout)
+    player = Player(*tile_to_spawn(player_tile))
     world = World(tilemap, player)
+    world.seed = seed
+
+    Enemy.count = 0     # names restart at #1 on every new map
     world.enemies = [
-        Enemy(600, 100, SPIDER),
-        Enemy(400, 400, SPIDER),
-        Enemy(630, 486, PIG_FOLK),     # bottom-right corner post
-        Enemy(102, 438, PIG_FOLK),     # bottom-left corner post
+        Enemy(*tile_to_spawn(tile, cfg["size"]), cfg)
+        for tile, cfg in zip(enemy_tiles, ENEMY_LINEUP)
     ]
+    world.log.append(f"[  0.0s] New map #{seed}")
     return world
 
 
@@ -85,6 +101,8 @@ def main():
                     flags["slow"] = not flags["slow"]
                 if event.key == pygame.K_r and (not world.player.alive or not world.enemies):
                     world = create_world()
+                if event.key == pygame.K_n:
+                    world = create_world()      # new random map at any time
 
         # 2. UPDATE (skipped while paused)
         if not flags["paused"]:
@@ -136,13 +154,13 @@ def main():
         if not world.player.alive:
             draw_end_screen(screen, huge_font, medium_font, "YOU DIED", DEFEAT_COLOR, [
                 f"Survived {world.end_time:.1f}s    Enemies left: {len(world.enemies)}",
-                "Press R to try again",
+                "Press R for a new map",
             ])
         elif not world.enemies:
             draw_end_screen(screen, huge_font, medium_font, "YOU WIN!", VICTORY_COLOR, [
                 "All enemies died",
-                f"Time: {world.end_time:.1f}s    HP left: {int(world.player.hp)}/{world.player.max_hp}",
-                "Press R to play again",
+                f"Time taken: {world.end_time:.1f}s    HP left: {int(world.player.hp)}/{world.player.max_hp}",
+                "Press R for a new map",
             ])
         elif flags["paused"]:
             draw_center_message(screen, big_font, "PAUSED")

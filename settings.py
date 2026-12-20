@@ -60,3 +60,10 @@ STATE_COLORS = {
     "Attack": (235, 60, 60),     # red
     "Flee":   (80, 160, 255),    # blue
 }
+
+#  RANDOM MAP GENERATION
+PILLARS_MIN = 6
+PILLARS_MAX = 9
+PLAYER_SAFE_RADIUS = 2      # tiles kept clear around the player spawn
+MIN_ENEMY_DISTANCE = 6      # enemies spawn at least this many tiles from the player
+ENEMY_SPACING = 3           # enemies spawn at least this many tiles apart
