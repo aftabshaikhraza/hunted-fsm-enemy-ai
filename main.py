@@ -8,7 +8,8 @@ from enemy import Enemy
 from enemy_types import SPIDER, PIG_FOLK
 from world import World
 from debug import draw_debug_under, draw_debug_over, draw_panel
-from menu import MAIN_MENU_OPTIONS, draw_main_menu, draw_controls_screen
+from menu import (MAIN_MENU_OPTIONS, PAUSE_MENU_OPTIONS,
+                  draw_main_menu, draw_pause_menu, draw_controls_screen)
 
 #  ENEMIES PER ROUND
 ENEMY_LINEUP = [SPIDER, SPIDER, PIG_FOLK, PIG_FOLK]
@@ -16,6 +17,7 @@ ENEMY_LINEUP = [SPIDER, SPIDER, PIG_FOLK, PIG_FOLK]
 #  MENU KEYS
 CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
 BACK_KEYS = (pygame.K_ESCAPE, pygame.K_BACKSPACE)
+PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
 
 
 def tile_to_spawn(tile, size=36):
@@ -41,14 +43,6 @@ def create_world():
     ]
     world.log.append(f"[  0.0s] New map #{seed}")
     return world
-
-
-def draw_center_message(screen, font, text):
-    """Small message in the middle of the map, on a dark background."""
-    msg = font.render(text, True, WHITE)
-    rect = msg.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2))
-    pygame.draw.rect(screen, (0, 0, 0), rect.inflate(24, 16))
-    screen.blit(msg, rect)
 
 
 def draw_end_screen(screen, huge_font, medium_font, heading, color, lines):
@@ -88,9 +82,11 @@ def main():
     world = create_world()      # shown frozen behind the menu
     flags = {"debug": True, "paused": False, "slow": False}
 
-    #  SCREEN STATE ("menu", "controls" or "playing")
+    #  SCREEN STATE ("menu", "controls", "playing" or "paused")
     game_state = "menu"
     menu_index = 0
+    pause_index = 0
+    controls_back = "menu"      # where Esc on the controls screen returns to
 
     #  GAME LOOP (runs 60 times per second)
     running = True
@@ -116,32 +112,65 @@ def main():
                         flags["paused"] = False
                         game_state = "playing"
                     elif choice == "Controls":
+                        controls_back = "menu"
                         game_state = "controls"
+                    elif choice == "Quit":
+                        running = False
+
+            #  PAUSE MENU KEYS
+            elif game_state == "paused":
+                if event.key == pygame.K_UP:
+                    pause_index = (pause_index - 1) % len(PAUSE_MENU_OPTIONS)
+                elif event.key == pygame.K_DOWN:
+                    pause_index = (pause_index + 1) % len(PAUSE_MENU_OPTIONS)
+                elif event.key in PAUSE_KEYS:
+                    flags["paused"] = False
+                    game_state = "playing"
+                elif event.key in CONFIRM_KEYS:
+                    choice = PAUSE_MENU_OPTIONS[pause_index]
+                    if choice == "Resume":
+                        flags["paused"] = False
+                        game_state = "playing"
+                    elif choice == "New map":
+                        world = create_world()
+                        flags["paused"] = False
+                        game_state = "playing"
+                    elif choice == "Controls":
+                        controls_back = "paused"
+                        game_state = "controls"
+                    elif choice == "Main menu":
+                        flags["paused"] = False
+                        menu_index = 0
+                        game_state = "menu"
                     elif choice == "Quit":
                         running = False
 
             #  CONTROLS SCREEN KEYS
             elif game_state == "controls":
                 if event.key in CONFIRM_KEYS or event.key in BACK_KEYS:
-                    game_state = "menu"
+                    game_state = controls_back
 
             #  GAMEPLAY KEYS
             elif game_state == "playing":
-                if event.key in (pygame.K_j, pygame.K_SPACE) and not flags["paused"]:
+                game_over = not world.player.alive or not world.enemies
+                if event.key in (pygame.K_j, pygame.K_SPACE):
                     world.player.start_attack()
                 if event.key == pygame.K_t:
                     flags["debug"] = not flags["debug"]
-                if event.key == pygame.K_p:
-                    flags["paused"] = not flags["paused"]
                 if event.key == pygame.K_m:
                     flags["slow"] = not flags["slow"]
-                if event.key == pygame.K_r and (not world.player.alive or not world.enemies):
-                    world = create_world()
-                if event.key == pygame.K_n:
-                    world = create_world()      # new random map at any time
+                if event.key == pygame.K_n or (event.key == pygame.K_r and game_over):
+                    world = create_world()      # new random map
+                if event.key in PAUSE_KEYS and not game_over:
+                    flags["paused"] = True
+                    pause_index = 0
+                    game_state = "paused"
+                elif event.key == pygame.K_ESCAPE and game_over:
+                    menu_index = 0
+                    game_state = "menu"     # Esc on the win/death screen
 
-        # 2. UPDATE (only while playing and not paused)
-        if game_state == "playing" and not flags["paused"]:
+        # 2. UPDATE (only while playing)
+        if game_state == "playing":
             world.frame += 1
 
             keys = pygame.key.get_pressed()
@@ -173,7 +202,7 @@ def main():
         # 3. DRAW
         world.tilemap.draw(screen)
 
-        show_debug = flags["debug"] and game_state == "playing"
+        show_debug = flags["debug"] and game_state in ("playing", "paused")
         if show_debug:
             draw_debug_under(screen, world)
 
@@ -190,21 +219,21 @@ def main():
 
         if game_state == "menu":
             draw_main_menu(screen, menu_fonts, menu_index)
+        elif game_state == "paused":
+            draw_pause_menu(screen, menu_fonts, pause_index)
         elif game_state == "controls":
             draw_controls_screen(screen, menu_fonts)
         elif not world.player.alive:
             draw_end_screen(screen, huge_font, medium_font, "YOU DIED", DEFEAT_COLOR, [
                 f"Survived {world.end_time:.1f}s    Enemies left: {len(world.enemies)}",
-                "Press R for a new map",
+                "R: new map      Esc: main menu",
             ])
         elif not world.enemies:
             draw_end_screen(screen, huge_font, medium_font, "YOU WIN!", VICTORY_COLOR, [
                 "All enemies died",
                 f"Time taken: {world.end_time:.1f}s    HP left: {int(world.player.hp)}/{world.player.max_hp}",
-                "Press R for a new map",
+                "R: new map      Esc: main menu",
             ])
-        elif flags["paused"]:
-            draw_center_message(screen, big_font, "PAUSED")
 
         pygame.display.flip()
         slow = flags["slow"] and game_state == "playing"

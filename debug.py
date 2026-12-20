@@ -135,7 +135,7 @@ def draw_panel(screen, world, fonts, flags):
 
     #  CONTROLS
     for line in ["Arrow keys move    J / Space attack",
-                 "T debug    P pause    M slow-mo    R restart"]:
+                 "T debug    P / Esc pause    M slow-mo    N new map"]:
         screen.blit(small.render(line, True, gray), (x, y))
         y += 15
 

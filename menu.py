@@ -3,11 +3,12 @@ from settings import *
 
 #  MENU CONTENT
 MAIN_MENU_OPTIONS = ["Start", "Controls", "Quit"]
+PAUSE_MENU_OPTIONS = ["Resume", "New map", "Controls", "Main menu", "Quit"]
 
 CONTROLS_LIST = [
     ("Arrow keys", "Move"),
     ("J / Space", "Attack"),
-    ("P", "Pause"),
+    ("P / Esc", "Pause menu"),
     ("N", "New map anytime"),
     ("R", "New map after win or death"),
     ("T", "Debug overlay on / off"),
@@ -34,6 +35,17 @@ def draw_text(screen, font, text, color, center, shadow=False):
     screen.blit(surf, surf.get_rect(center=center))
 
 
+def draw_options(screen, font, options, selected, top_y, spacing=55):
+    """Vertical option list; the selected one is orange with arrows."""
+    cx = WINDOW_WIDTH // 2
+    for i, option in enumerate(options):
+        y = top_y + i * spacing
+        if i == selected:
+            draw_text(screen, font, f">  {option}  <", ACCENT_COLOR, (cx, y))
+        else:
+            draw_text(screen, font, option, MENU_TEXT_COLOR, (cx, y))
+
+
 def draw_main_menu(screen, fonts, selected):
     """Title screen: game name, subtitle, and the option list."""
     huge_font, option_font, medium_font, small_font = fonts
@@ -43,14 +55,22 @@ def draw_main_menu(screen, fonts, selected):
     draw_text(screen, huge_font, GAME_NAME, ACCENT_COLOR, (cx, 150), shadow=True)
     draw_text(screen, medium_font, GAME_SUBTITLE, WHITE, (cx, 215))
 
-    for i, option in enumerate(MAIN_MENU_OPTIONS):
-        y = 310 + i * 55
-        if i == selected:
-            draw_text(screen, option_font, f">  {option}  <", ACCENT_COLOR, (cx, y))
-        else:
-            draw_text(screen, option_font, option, MENU_TEXT_COLOR, (cx, y))
+    draw_options(screen, option_font, MAIN_MENU_OPTIONS, selected, 310)
 
     draw_text(screen, small_font, "Up / Down to choose      Enter to select",
+              MENU_TEXT_COLOR, (cx, SCREEN_HEIGHT - 40))
+
+
+def draw_pause_menu(screen, fonts, selected):
+    """Pause overlay: lighter shade so the frozen game stays visible."""
+    huge_font, option_font, medium_font, small_font = fonts
+    cx = WINDOW_WIDTH // 2
+
+    draw_shade(screen, 170)
+    draw_text(screen, huge_font, "PAUSED", ACCENT_COLOR, (cx, 130), shadow=True)
+    draw_options(screen, option_font, PAUSE_MENU_OPTIONS, selected, 230)
+
+    draw_text(screen, small_font, "Up / Down to choose      Enter to select      Esc to resume",
               MENU_TEXT_COLOR, (cx, SCREEN_HEIGHT - 40))
 
 
