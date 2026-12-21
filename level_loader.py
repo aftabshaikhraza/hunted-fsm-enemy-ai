@@ -6,12 +6,12 @@ from level_gen import is_connected
 #  LEVEL FILE FORMAT
 # One text file per level in the levels/ folder: 12 rows of 16 characters.
 #   #  wall          .  floor          @  player start
-#   S  Spider        P  Pig Folk
+#   S  Spider        P  Pig Folk         E  exit (makes it a stealth level)
 # The file name sets the order and the name: 01_crossroads.txt -> "Crossroads"
 
 LEVELS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "levels")
 ENEMY_MARKERS = {"S": SPIDER, "P": PIG_FOLK}
-VALID_CHARS = set("#.@") | set(ENEMY_MARKERS)
+VALID_CHARS = set("#.@E") | set(ENEMY_MARKERS)
 
 
 def level_name(filename):
@@ -46,16 +46,21 @@ def load_level(path):
 
     #  MARKERS -> PLAYER TILE AND ENEMY SPAWNS
     player_tiles = []
+    exit_tiles = []
     spawns = []
     for r, row in enumerate(rows):
         for c, char in enumerate(row):
             if char == "@":
                 player_tiles.append((c, r))
+            elif char == "E":
+                exit_tiles.append((c, r))
             elif char in ENEMY_MARKERS:
                 spawns.append(((c, r), ENEMY_MARKERS[char]))
 
     if len(player_tiles) != 1:
         raise ValueError(f"needs exactly one player start (@), found {len(player_tiles)}")
+    if len(exit_tiles) > 1:
+        raise ValueError(f"can have at most one exit (E), found {len(exit_tiles)}")
     if not spawns:
         raise ValueError("needs at least one enemy (S or P)")
 
@@ -69,6 +74,7 @@ def load_level(path):
         "layout": layout,
         "player": player_tiles[0],
         "spawns": spawns,
+        "exit": exit_tiles[0] if exit_tiles else None,     # None = normal combat level
     }
 
 

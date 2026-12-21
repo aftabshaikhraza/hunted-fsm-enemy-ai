@@ -7,7 +7,7 @@ from player import Player
 from enemy import Enemy
 from enemy_types import SPIDER, PIG_FOLK
 from world import World
-from debug import draw_debug_under, draw_debug_over, draw_panel
+from debug import draw_debug_under, draw_debug_over, draw_panel, state_of
 from level_loader import load_all_levels
 from menu import (MAIN_MENU_OPTIONS, draw_main_menu, draw_level_select,
                   draw_pause_menu, draw_controls_screen)
@@ -44,6 +44,7 @@ def create_world(level=None):
     player = Player(*tile_to_spawn(player_tile))
     world = World(tilemap, player)
     world.seed = seed
+    world.exit_tile = level["exit"] if level else None
 
     Enemy.count = 0     # names restart at #1 on every new map
     world.enemies = [Enemy(*tile_to_spawn(tile, cfg["size"]), cfg) for tile, cfg in spawns]
@@ -56,9 +57,45 @@ def current_level(levels, level_index):
     return levels[level_index] if level_index is not None else None
 
 
-def level_won(world):
-    """True when every enemy is dead and the player is still alive."""
+def is_won(world):
+    """Stealth levels: reached the exit. Everything else: every enemy is dead."""
+    if world.stealth:
+        return world.escaped
     return world.player.alive and not world.enemies
+
+
+def raise_alarm(world):
+    """Stealth: the first enemy to spot the player sets off an alarm for everyone."""
+    world.spotted = True
+    world.alerts.append([world.player.center, ALARM_RADIUS, 30])
+    world.log.append(f"[{world.frame / 60:5.1f}s] ALARM! Player spotted")
+    for enemy in world.enemies:
+        if state_of(enemy) in ("Wander", "Ambush", "Search"):
+            enemy.alerted_by = "the alarm"
+            enemy.alert_pos = world.player.center
+
+
+def draw_exit(screen, world, font):
+    """Green exit tile with a label (stealth levels only)."""
+    if world.exit_tile is None:
+        return
+    col, row = world.exit_tile
+    rect = pygame.Rect(col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE).inflate(-6, -6)
+    pygame.draw.rect(screen, (30, 70, 50), rect)
+    pygame.draw.rect(screen, EXIT_COLOR, rect, 2)
+    label = font.render("EXIT", True, EXIT_COLOR)
+    screen.blit(label, label.get_rect(center=rect.center))
+
+
+def draw_stealth_status(screen, world, font):
+    """UNSEEN / ALARM! banner at the top of the map (stealth levels only)."""
+    if not world.stealth or is_won(world) or not world.player.alive:
+        return
+    text, color = ("ALARM!", DEFEAT_COLOR) if world.spotted else ("UNSEEN", EXIT_COLOR)
+    label = font.render(text, True, color)
+    rect = label.get_rect(center=(SCREEN_WIDTH // 2, TILE_SIZE // 2))
+    pygame.draw.rect(screen, (0, 0, 0), rect.inflate(16, 8))
+    screen.blit(label, rect)
 
 
 def pause_options(level_index):
@@ -106,7 +143,7 @@ def main():
 
     #  LEVELS (from the levels folder)
     levels = load_all_levels()
-    level_names = [level["name"] for level in levels]
+    level_names = [level["name"] + ("  (stealth)" if level["exit"] else "") for level in levels]
     level_index = None          # None = random map mode, number = playing that level
 
     #  SCREEN STATE ("menu", "levels", "controls", "playing" or "paused")
@@ -203,11 +240,11 @@ def main():
 
             #  GAMEPLAY KEYS
             elif game_state == "playing":
-                game_over = not world.player.alive or not world.enemies
-                if event.key in (pygame.K_j, pygame.K_SPACE):
-                    world.player.start_attack()
+                game_over = not world.player.alive or is_won(world)
+                if event.key in (pygame.K_j, pygame.K_SPACE) and not world.stealth:
+                    world.player.start_attack()     # no attacking on stealth levels
                 if event.key in ROLL_KEYS:
-                        world.player.start_roll()
+                    world.player.start_roll()
                 if event.key == pygame.K_t:
                     flags["debug"] = not flags["debug"]
                 if event.key == pygame.K_m:
@@ -215,7 +252,7 @@ def main():
                 if event.key == pygame.K_n:
                     if level_index is None:
                         world = create_world()      # random mode: new map anytime
-                    elif level_won(world) and level_index < len(levels) - 1:
+                    elif is_won(world) and level_index < len(levels) - 1:
                         level_index += 1            # levels: next one only after a win
                         world = create_world(levels[level_index])
                 if event.key == pygame.K_r and game_over:
@@ -228,8 +265,8 @@ def main():
                     menu_index = 0
                     game_state = "menu"     # Esc on the win/death screen
 
-        # 2. UPDATE (only while playing)
-        if game_state == "playing":
+        # 2. UPDATE (only while playing; the world freezes once you escape)
+        if game_state == "playing" and not world.escaped:
             world.frame += 1
 
             keys = pygame.key.get_pressed()
@@ -237,6 +274,14 @@ def main():
 
             for enemy in world.enemies:
                 enemy.update(world)
+
+            #  STEALTH: alarm and exit
+            if world.stealth and world.player.alive:
+                hunting = any(state_of(e) in ("Chase", "Attack") for e in world.enemies)
+                if hunting and not world.spotted:
+                    raise_alarm(world)
+                if world.tilemap.pixel_to_tile(world.player.center) == world.exit_tile:
+                    world.escaped = True
 
             for projectile in world.projectiles:
                 projectile.update(world)
@@ -254,12 +299,13 @@ def main():
             world.log = world.log[-10:]
 
             # Record the moment the game was won or lost
-            game_over = not world.player.alive or not world.enemies
+            game_over = not world.player.alive or is_won(world)
             if game_over and world.end_time is None:
                 world.end_time = world.frame / 60
 
         # 3. DRAW
         world.tilemap.draw(screen)
+        draw_exit(screen, world, font)
 
         show_debug = flags["debug"] and game_state in ("playing", "paused")
         if show_debug:
@@ -275,6 +321,8 @@ def main():
             draw_debug_over(screen, world, font)
 
         draw_panel(screen, world, (font, small_font, title_font), flags)
+        if game_state in ("playing", "paused"):
+            draw_stealth_status(screen, world, big_font)
 
         #  END SCREEN HINTS (depend on the mode)
         last_level = level_index is not None and level_index == len(levels) - 1
@@ -300,12 +348,19 @@ def main():
                 f"Survived {world.end_time:.1f}s    Enemies left: {len(world.enemies)}",
                 death_hint,
             ])
-        elif not world.enemies:
-            draw_end_screen(screen, huge_font, medium_font, "YOU WIN!", VICTORY_COLOR, [
-                "All levels cleared!" if last_level else "All enemies died",
-                f"Time taken: {world.end_time:.1f}s    HP left: {int(world.player.hp)}/{world.player.max_hp}",
-                win_hint,
-            ])
+        elif is_won(world):
+            if world.stealth:
+                heading = "ESCAPED" if world.spotted else "GHOST"
+                summary = "Spotted, but you got out" if world.spotted else "Reached the exit unseen"
+            else:
+                heading = "YOU WIN!"
+                summary = "All enemies died"
+            lines = [summary]
+            if last_level:
+                lines.append("All levels cleared!")
+            lines.append(f"Time taken: {world.end_time:.1f}s    HP left: {int(world.player.hp)}/{world.player.max_hp}")
+            lines.append(win_hint)
+            draw_end_screen(screen, huge_font, medium_font, heading, VICTORY_COLOR, lines)
 
         pygame.display.flip()
         slow = flags["slow"] and game_state == "playing"

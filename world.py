@@ -12,3 +12,12 @@ class World:
         self.frame = 0           # frames since start (used for log timestamps)
         self.end_time = None     # seconds when the game was won or lost
         self.seed = None         # map seed (same seed = same layout)
+
+        #  STEALTH (only used on levels with an exit)
+        self.exit_tile = None    # (col, row) of the exit, None on combat maps
+        self.spotted = False     # True once the alarm has gone off
+        self.escaped = False     # True once the player reaches the exit
+
+    @property
+    def stealth(self):
+        return self.exit_tile is not None

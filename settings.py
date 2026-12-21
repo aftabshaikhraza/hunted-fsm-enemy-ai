@@ -76,3 +76,7 @@ ROLL_IFRAMES = 11               # invulnerable for the first 11 frames, then a s
 ROLL_COOLDOWN = 50              # frames before you can roll again
 ROLL_TRAIL = 6                  # afterimages drawn behind a roll
 ROLL_COLOR = (120, 220, 255)    # light blue
+
+#  STEALTH
+EXIT_COLOR = (80, 220, 140)     # green exit tile
+ALARM_RADIUS = 400              # size of the alarm ring drawn around the player
