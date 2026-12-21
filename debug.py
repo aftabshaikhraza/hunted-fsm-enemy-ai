@@ -8,6 +8,11 @@ def state_of(enemy):
     return enemy.fsm.current.name if enemy.fsm.current else ""
 
 
+def state_color(name):
+    """Color for an FSM state or a boss behavior tree branch."""
+    return STATE_COLORS.get(name) or BOSS_COLORS.get(name) or WHITE
+
+
 def clip_ray(start, end, walls):
     """Shorten a ray so it stops at the first wall it hits."""
     closest = end
@@ -48,10 +53,11 @@ def draw_debug_under(screen, world):
     overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
 
     for enemy in world.enemies:
-        color = STATE_COLORS.get(state_of(enemy), WHITE)
+        color = state_color(state_of(enemy))
 
         # Vision cone (cut off by walls)
-        pygame.draw.polygon(overlay, (*color, 40), vision_cone_points(enemy, world.walls))
+        rays = 48 if enemy.cfg["vision_angle"] > 180 else 16     # all-round vision needs more rays
+        pygame.draw.polygon(overlay, (*color, 40), vision_cone_points(enemy, world.walls, rays))
 
         # Hearing range (white), attack range (state color)
         pygame.draw.circle(overlay, (255, 255, 255, 70), enemy.center, enemy.cfg["hearing_range"], 1)
@@ -84,8 +90,7 @@ def draw_debug_under(screen, world):
             pygame.draw.line(screen, MEMORY_COLOR, (x - 6, y - 6), (x + 6, y + 6), 2)
             pygame.draw.line(screen, MEMORY_COLOR, (x - 6, y + 6), (x + 6, y - 6), 2)
 
-        # Ambush post
-               # Patrol route (loop through the waypoints)
+        # Patrol route (loop through the waypoints)
         if enemy.route:
             pygame.draw.lines(screen, STATE_COLORS["Patrol"], True, enemy.route, 1)
             for point in enemy.route:
@@ -102,7 +107,7 @@ def draw_debug_under(screen, world):
 def draw_debug_over(screen, world, font):
     for enemy in world.enemies:
         state = state_of(enemy)
-        color = STATE_COLORS.get(state, WHITE)
+        color = state_color(state)
 
         # Facing direction
         end = enemy.center + enemy.facing * 25
@@ -167,7 +172,7 @@ def draw_panel(screen, world, fonts, flags):
 
     for enemy in world.enemies:
         state = state_of(enemy)
-        color = STATE_COLORS.get(state, WHITE)
+        color = state_color(state)
         screen.blit(font.render(enemy.name, True, WHITE), (x, y))
         screen.blit(font.render(f"{state}  {enemy.fsm.time_in_state / 60:.1f}s", True, color), (x + 110, y))
         y += 16
@@ -178,6 +183,12 @@ def draw_panel(screen, world, fonts, flags):
             tx = bar.x + bar.width * enemy.cfg[key]
             pygame.draw.line(screen, tick_color, (tx, bar.y - 3), (tx, bar.bottom + 3), 2)
         y += 16
+
+        # Boss: show which behavior tree branch and action are running
+        if hasattr(enemy, "bt_branch"):
+            trace = f"BT: Root > {enemy.bt_branch} > {enemy.bt_leaf}"
+            screen.blit(small.render(trace, True, color), (x, y - 4))
+            y += 14
 
     if not world.enemies:
         screen.blit(font.render("All enemies defeated!", True, VICTORY_COLOR), (x, y))

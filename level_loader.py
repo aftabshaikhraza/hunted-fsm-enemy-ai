@@ -1,12 +1,13 @@
 import os
 from settings import *
-from enemy_types import SPIDER, PIG_FOLK
+from enemy_types import SPIDER, PIG_FOLK, BOSS
 from level_gen import is_connected
 
 #  LEVEL FILE FORMAT
 # One text file per level in the levels/ folder: 12 rows of 16 characters.
 #   #  wall          .  floor          @  player start
 #   S  Spider        P  Pig Folk         E  exit (makes it a stealth level)
+#   B  boss (the Warden; needs open space, it's bigger than one tile)
 #   1-9  patrol waypoints (on floor)
 # Below the map, one line per patrol route, listing waypoints in walking order:
 #   route 1 2 3 4
@@ -14,7 +15,7 @@ from level_gen import is_connected
 # The file name sets the order and the name: 01_crossroads.txt -> "Crossroads"
 
 LEVELS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "levels")
-ENEMY_MARKERS = {"S": SPIDER, "P": PIG_FOLK}
+ENEMY_MARKERS = {"S": SPIDER, "P": PIG_FOLK, "B": BOSS}
 WAYPOINT_CHARS = set("123456789")
 VALID_CHARS = set("#.@E") | set(ENEMY_MARKERS) | WAYPOINT_CHARS
 
@@ -112,7 +113,7 @@ def load_level(path):
     if len(exit_tiles) > 1:
         raise ValueError(f"can have at most one exit (E), found {len(exit_tiles)}")
     if not enemies:
-        raise ValueError("needs at least one enemy (S or P)")
+        raise ValueError("needs at least one enemy (S, P or B)")
 
     #  PATROL ROUTES
     routes = parse_routes(route_lines, waypoints)

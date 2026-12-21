@@ -87,3 +87,59 @@ PIG_FOLK = {
     #  GROUP
     "alert_radius": 250,      # allies within this distance are alerted
 }
+
+
+#  BOSS
+# The Warden does NOT use the state machine. It runs a behavior tree (see boss.py).
+# Perception and flee keys are kept so the debug overlay and panel can draw it.
+
+BOSS = {
+    "name": "Warden",
+    "boss": True,
+    "color": (110, 80, 160),
+    "enraged_color": (190, 60, 90),
+    "size": 52,
+    "max_hp": 400,
+    "idle_state": "Idle",
+
+    #  MOVEMENT
+    "speed": 1.6,
+    "enraged_speed_mult": 1.5,
+
+    #  PERCEPTION (sees all around, but not through walls)
+    "vision_range": 600,
+    "vision_angle": 360,
+    "hearing_range": 120,
+
+    #  ENRAGE (panel shows it as the tick at 50%)
+    "enrage_below": 0.5,
+    "flee_below": 0.5,
+    "recover_above": 0.5,
+    "roar_time": 50,
+    "summon_count": 2,
+    "enraged_cooldown_mult": 0.6,   # attacks come back faster once enraged
+
+    #  CHARGE (telegraphed dash; hitting a wall stuns it)
+    "charge_min_range": 160,
+    "charge_windup": 50,
+    "charge_speed": 11,
+    "charge_frames": 45,
+    "charge_damage": 30,
+    "charge_cooldown": 220,
+    "stun_time": 120,
+
+    #  SLAM (area attack around itself)
+    "attack_range": 95,             # slam radius (also drawn as the attack circle)
+    "slam_windup": 40,
+    "slam_damage": 25,
+    "slam_cooldown": 140,
+
+    #  VOLLEY (fan of projectiles)
+    "volley_windup": 30,
+    "volley_count": 5,
+    "volley_count_enraged": 7,
+    "volley_spread": 60,            # degrees from the first shot to the last
+    "projectile_speed": 5,
+    "projectile_damage": 10,
+    "volley_cooldown": 150,
+}

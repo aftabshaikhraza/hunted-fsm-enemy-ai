@@ -89,3 +89,39 @@ def draw_pig(screen, center, facing, color, hidden):
     eye_color = EYE_GLOW if hidden else EYE_DARK
     for s in (-1, 1):
         pygame.draw.circle(screen, eye_color, center + facing * 2 + side * s * 7, 2)
+
+
+def draw_boss(screen, center, facing, color, enraged, stunned, aiming):
+    """Armored octagon body with two horns and glowing eyes.
+    Eyes turn red when enraged, stars circle its head while stunned."""
+    facing = unit(facing)
+    side = facing.rotate(90)
+    radius = 25
+
+    #  HORNS
+    for s in (-1, 1):
+        base_a = center + facing * 6 + side * s * 12
+        base_b = center + facing * 14 + side * s * 20
+        tip = center + facing * 32 + side * s * 16
+        pygame.draw.polygon(screen, (230, 220, 200), [base_a, base_b, tip])
+
+    #  BODY (octagon, rotated with the facing)
+    points = [center + facing.rotate(22.5 + 45 * i) * radius for i in range(8)]
+    pygame.draw.polygon(screen, color, points)
+    pygame.draw.polygon(screen, shade(color, 0.4), points, 3)
+    plate = center - facing * 7
+    pygame.draw.line(screen, shade(color, 0.6), plate - side * 17, plate + side * 17, 3)
+
+    #  EYES (brighter while aiming a volley)
+    eye_color = (255, 60, 60) if enraged else EYE_GLOW
+    eye_size = 4 if aiming else 3
+    for s in (-1, 1):
+        pygame.draw.circle(screen, eye_color, center + facing * 10 + side * s * 8, eye_size)
+
+    #  STUNNED: stars circling above the head
+    if stunned:
+        t = pygame.time.get_ticks() * 0.006
+        for i in range(3):
+            a = t + i * 2.09
+            star = center + pygame.Vector2(math.cos(a) * 18, -36 + math.sin(a) * 6)
+            pygame.draw.circle(screen, YELLOW, star, 4)

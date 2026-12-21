@@ -96,7 +96,17 @@ SNEAK_SPEED = 2                 # walking is 4
 SNEAK_HEARING = 0.3             # sneaking shrinks enemy hearing range to 30%
 SNEAK_COLOR = (140, 140, 160)   # player looks dimmer while sneaking
 
-
 #  PATROL
 PATROL_PAUSE = 50               # frames spent looking around at each waypoint
 PATROL_LOOK_ANGLE = 50          # how far (degrees) the view sweeps left and right while paused
+
+#  BOSS BRANCH COLORS (behavior tree branches, shown like FSM states)
+BOSS_COLORS = {
+    "Enrage": (255, 60, 120),
+    "Stunned": (255, 230, 120),
+    "Charge": (255, 90, 60),
+    "Slam": (200, 120, 255),
+    "Volley": (255, 170, 80),
+    "Hunt": (255, 150, 50),
+    "Idle": (160, 160, 175),
+}

@@ -5,6 +5,7 @@ from tilemap import TileMap
 from level_gen import generate_level
 from player import Player
 from enemy import Enemy
+from boss import Boss
 from enemy_types import SPIDER, PIG_FOLK
 from world import World
 from debug import draw_debug_under, draw_debug_over, draw_panel, state_of
@@ -47,8 +48,10 @@ def create_world(level=None):
     world.exit_tile = level["exit"] if level else None
 
     Enemy.count = 0     # names restart at #1 on every new map
-    world.enemies = [Enemy(*tile_to_spawn(tile, cfg["size"]), cfg, route)
-                     for tile, cfg, route in spawns]
+    world.enemies = []
+    for tile, cfg, route in spawns:
+        enemy_class = Boss if cfg.get("boss") else Enemy     # the boss runs a behavior tree
+        world.enemies.append(enemy_class(*tile_to_spawn(tile, cfg["size"]), cfg, route))
     world.log.append(f"[  0.0s] {log_line}")
     return world
 
