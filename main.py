@@ -8,8 +8,9 @@ from enemy import Enemy
 from enemy_types import SPIDER, PIG_FOLK
 from world import World
 from debug import draw_debug_under, draw_debug_over, draw_panel
-from menu import (MAIN_MENU_OPTIONS, PAUSE_MENU_OPTIONS,
-                  draw_main_menu, draw_pause_menu, draw_controls_screen)
+from level_loader import load_all_levels
+from menu import (MAIN_MENU_OPTIONS, draw_main_menu, draw_level_select,
+                  draw_pause_menu, draw_controls_screen)
 
 #  ENEMIES PER ROUND
 ENEMY_LINEUP = [SPIDER, SPIDER, PIG_FOLK, PIG_FOLK]
@@ -26,10 +27,17 @@ def tile_to_spawn(tile, size=36):
     return tile[0] * TILE_SIZE + offset, tile[1] * TILE_SIZE + offset
 
 
-def create_world():
-    """Build a fresh random level. Called at the start, on restart, and on N."""
-    seed = random.randint(0, 999999)
-    layout, player_tile, enemy_tiles = generate_level(seed, len(ENEMY_LINEUP))
+def create_world(level=None):
+    """Build a world: a random map when level is None, otherwise a level from a file."""
+    if level is None:
+        seed = random.randint(0, 999999)
+        layout, player_tile, enemy_tiles = generate_level(seed, len(ENEMY_LINEUP))
+        spawns = list(zip(enemy_tiles, ENEMY_LINEUP))
+        log_line = f"New map #{seed}"
+    else:
+        seed = None
+        layout, player_tile, spawns = level["layout"], level["player"], level["spawns"]
+        log_line = f"Level: {level['name']}"
 
     tilemap = TileMap(layout)
     player = Player(*tile_to_spawn(player_tile))
@@ -37,12 +45,25 @@ def create_world():
     world.seed = seed
 
     Enemy.count = 0     # names restart at #1 on every new map
-    world.enemies = [
-        Enemy(*tile_to_spawn(tile, cfg["size"]), cfg)
-        for tile, cfg in zip(enemy_tiles, ENEMY_LINEUP)
-    ]
-    world.log.append(f"[  0.0s] New map #{seed}")
+    world.enemies = [Enemy(*tile_to_spawn(tile, cfg["size"]), cfg) for tile, cfg in spawns]
+    world.log.append(f"[  0.0s] {log_line}")
     return world
+
+
+def current_level(levels, level_index):
+    """The level being played, or None in random map mode."""
+    return levels[level_index] if level_index is not None else None
+
+
+def level_won(world):
+    """True when every enemy is dead and the player is still alive."""
+    return world.player.alive and not world.enemies
+
+
+def pause_options(level_index):
+    """Pause menu entries. The second one depends on the mode."""
+    second = "Restart level" if level_index is not None else "New map"
+    return ["Resume", second, "Controls", "Main menu", "Quit"]
 
 
 def draw_end_screen(screen, huge_font, medium_font, heading, color, lines):
@@ -82,9 +103,15 @@ def main():
     world = create_world()      # shown frozen behind the menu
     flags = {"debug": True, "paused": False, "slow": False}
 
-    #  SCREEN STATE ("menu", "controls", "playing" or "paused")
+    #  LEVELS (from the levels folder)
+    levels = load_all_levels()
+    level_names = [level["name"] for level in levels]
+    level_index = None          # None = random map mode, number = playing that level
+
+    #  SCREEN STATE ("menu", "levels", "controls", "playing" or "paused")
     game_state = "menu"
     menu_index = 0
+    select_index = 0
     pause_index = 0
     controls_back = "menu"      # where Esc on the controls screen returns to
 
@@ -107,32 +134,55 @@ def main():
                     menu_index = (menu_index + 1) % len(MAIN_MENU_OPTIONS)
                 elif event.key in CONFIRM_KEYS:
                     choice = MAIN_MENU_OPTIONS[menu_index]
-                    if choice == "Start":
+                    if choice == "Random map":
+                        level_index = None
                         world = create_world()
                         flags["paused"] = False
                         game_state = "playing"
+                    elif choice == "Levels":
+                        select_index = 0
+                        game_state = "levels"
                     elif choice == "Controls":
                         controls_back = "menu"
                         game_state = "controls"
                     elif choice == "Quit":
                         running = False
 
+            #  LEVEL SELECT KEYS
+            elif game_state == "levels":
+                entries = len(levels) + 1       # the levels plus Back
+                if event.key == pygame.K_UP:
+                    select_index = (select_index - 1) % entries
+                elif event.key == pygame.K_DOWN:
+                    select_index = (select_index + 1) % entries
+                elif event.key in BACK_KEYS:
+                    game_state = "menu"
+                elif event.key in CONFIRM_KEYS:
+                    if select_index == len(levels):     # Back
+                        game_state = "menu"
+                    else:
+                        level_index = select_index
+                        world = create_world(levels[level_index])
+                        flags["paused"] = False
+                        game_state = "playing"
+
             #  PAUSE MENU KEYS
             elif game_state == "paused":
+                options = pause_options(level_index)
                 if event.key == pygame.K_UP:
-                    pause_index = (pause_index - 1) % len(PAUSE_MENU_OPTIONS)
+                    pause_index = (pause_index - 1) % len(options)
                 elif event.key == pygame.K_DOWN:
-                    pause_index = (pause_index + 1) % len(PAUSE_MENU_OPTIONS)
+                    pause_index = (pause_index + 1) % len(options)
                 elif event.key in PAUSE_KEYS:
                     flags["paused"] = False
                     game_state = "playing"
                 elif event.key in CONFIRM_KEYS:
-                    choice = PAUSE_MENU_OPTIONS[pause_index]
+                    choice = options[pause_index]
                     if choice == "Resume":
                         flags["paused"] = False
                         game_state = "playing"
-                    elif choice == "New map":
-                        world = create_world()
+                    elif choice in ("New map", "Restart level"):
+                        world = create_world(current_level(levels, level_index))
                         flags["paused"] = False
                         game_state = "playing"
                     elif choice == "Controls":
@@ -159,8 +209,14 @@ def main():
                     flags["debug"] = not flags["debug"]
                 if event.key == pygame.K_m:
                     flags["slow"] = not flags["slow"]
-                if event.key == pygame.K_n or (event.key == pygame.K_r and game_over):
-                    world = create_world()      # new random map
+                if event.key == pygame.K_n:
+                    if level_index is None:
+                        world = create_world()      # random mode: new map anytime
+                    elif level_won(world) and level_index < len(levels) - 1:
+                        level_index += 1            # levels: next one only after a win
+                        world = create_world(levels[level_index])
+                if event.key == pygame.K_r and game_over:
+                    world = create_world(current_level(levels, level_index))
                 if event.key in PAUSE_KEYS and not game_over:
                     flags["paused"] = True
                     pause_index = 0
@@ -217,22 +273,35 @@ def main():
 
         draw_panel(screen, world, (font, small_font, title_font), flags)
 
+        #  END SCREEN HINTS (depend on the mode)
+        last_level = level_index is not None and level_index == len(levels) - 1
+        if level_index is None:
+            death_hint = win_hint = "R: new map      Esc: main menu"
+        else:
+            death_hint = "R: retry      Esc: main menu"
+            if last_level:
+                win_hint = "R: replay      Esc: main menu"
+            else:
+                win_hint = "R: replay      N: next level      Esc: main menu"
+
         if game_state == "menu":
             draw_main_menu(screen, menu_fonts, menu_index)
+        elif game_state == "levels":
+            draw_level_select(screen, menu_fonts, level_names, select_index)
         elif game_state == "paused":
-            draw_pause_menu(screen, menu_fonts, pause_index)
+            draw_pause_menu(screen, menu_fonts, pause_options(level_index), pause_index)
         elif game_state == "controls":
             draw_controls_screen(screen, menu_fonts)
         elif not world.player.alive:
             draw_end_screen(screen, huge_font, medium_font, "YOU DIED", DEFEAT_COLOR, [
                 f"Survived {world.end_time:.1f}s    Enemies left: {len(world.enemies)}",
-                "R: new map      Esc: main menu",
+                death_hint,
             ])
         elif not world.enemies:
             draw_end_screen(screen, huge_font, medium_font, "YOU WIN!", VICTORY_COLOR, [
-                "All enemies died",
+                "All levels cleared!" if last_level else "All enemies died",
                 f"Time taken: {world.end_time:.1f}s    HP left: {int(world.player.hp)}/{world.player.max_hp}",
-                "R: new map      Esc: main menu",
+                win_hint,
             ])
 
         pygame.display.flip()

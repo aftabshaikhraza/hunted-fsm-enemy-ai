@@ -2,15 +2,14 @@ import pygame
 from settings import *
 
 #  MENU CONTENT
-MAIN_MENU_OPTIONS = ["Start", "Controls", "Quit"]
-PAUSE_MENU_OPTIONS = ["Resume", "New map", "Controls", "Main menu", "Quit"]
+MAIN_MENU_OPTIONS = ["Random map", "Levels", "Controls", "Quit"]
 
 CONTROLS_LIST = [
     ("Arrow keys", "Move"),
     ("J / Space", "Attack"),
     ("P / Esc", "Pause menu"),
-    ("N", "New map anytime"),
-    ("R", "New map after win or death"),
+    ("N", "New random map / next level after a win"),
+    ("R", "Retry after win or death"),
     ("T", "Debug overlay on / off"),
     ("M", "Slow motion"),
 ]
@@ -61,14 +60,31 @@ def draw_main_menu(screen, fonts, selected):
               MENU_TEXT_COLOR, (cx, SCREEN_HEIGHT - 40))
 
 
-def draw_pause_menu(screen, fonts, selected):
+def draw_level_select(screen, fonts, names, selected):
+    """List of level files, with Back at the bottom."""
+    huge_font, option_font, medium_font, small_font = fonts
+    cx = WINDOW_WIDTH // 2
+
+    draw_shade(screen)
+    draw_text(screen, huge_font, "LEVELS", ACCENT_COLOR, (cx, 110), shadow=True)
+
+    if not names:
+        draw_text(screen, medium_font, "No level files found in the levels folder",
+                  WHITE, (cx, 190))
+    draw_options(screen, option_font, names + ["Back"], selected, 210, spacing=50)
+
+    draw_text(screen, small_font, "Up / Down to choose      Enter to play      Esc to go back",
+              MENU_TEXT_COLOR, (cx, SCREEN_HEIGHT - 40))
+
+
+def draw_pause_menu(screen, fonts, options, selected):
     """Pause overlay: lighter shade so the frozen game stays visible."""
     huge_font, option_font, medium_font, small_font = fonts
     cx = WINDOW_WIDTH // 2
 
     draw_shade(screen, 170)
     draw_text(screen, huge_font, "PAUSED", ACCENT_COLOR, (cx, 130), shadow=True)
-    draw_options(screen, option_font, PAUSE_MENU_OPTIONS, selected, 230)
+    draw_options(screen, option_font, options, selected, 230)
 
     draw_text(screen, small_font, "Up / Down to choose      Enter to select      Esc to resume",
               MENU_TEXT_COLOR, (cx, SCREEN_HEIGHT - 40))
