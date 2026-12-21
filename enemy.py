@@ -3,7 +3,8 @@ from settings import *
 from entity import Entity
 from fsm import StateMachine
 from pathfinding import astar
-from states import WanderState, AmbushState, ChaseState, SearchState, AttackState, FleeState
+from states import (WanderState, AmbushState, SuspiciousState, ChaseState,
+                    SearchState, AttackState, FleeState)
 
 
 class Enemy(Entity):
@@ -36,12 +37,15 @@ class Enemy(Entity):
         self.alert_pos = None                           # where that ally saw the player
         self.path = []                                  # list of pixel waypoints from A*
         self.home = pygame.Vector2(self.rect.center)    # spawn point = ambush post
+        self.suspicion = 0.0                            # stealth detection meter (0 to 1)
+        self.suspect_pos = None                         # where it last sensed the player
 
         self.fsm = StateMachine(
             owner=self,
             states={
                 "Wander": WanderState(),
                 "Ambush": AmbushState(),
+                "Suspicious": SuspiciousState(),
                 "Chase": ChaseState(),
                 "Search": SearchState(),
                 "Attack": AttackState(),
@@ -126,5 +130,3 @@ class Enemy(Entity):
         # Yellow outline during wind-up = "about to strike"
         if self.attack_phase == "windup":
             pygame.draw.rect(screen, YELLOW, self.rect.inflate(10, 10), 2)
-
-        self.draw_health_bar(screen)

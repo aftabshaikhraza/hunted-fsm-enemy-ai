@@ -59,6 +59,7 @@ STATE_COLORS = {
     "Search": (240, 220, 80),    # yellow
     "Attack": (235, 60, 60),     # red
     "Flee":   (80, 160, 255),    # blue
+    "Suspicious": (90, 220, 200),    # teal (stealth levels only)
 }
 
 #  RANDOM MAP GENERATION
@@ -80,3 +81,16 @@ ROLL_COLOR = (120, 220, 255)    # light blue
 #  STEALTH
 EXIT_COLOR = (80, 220, 140)     # green exit tile
 ALARM_RADIUS = 400              # size of the alarm ring drawn around the player
+
+#  DETECTION (stealth levels: suspicion builds up before an enemy spots you)
+SUSPICION_GAIN = 1 / 90         # per frame at the edge of vision (1.5 s to fill)
+SUSPICION_CLOSE_BONUS = 3       # point-blank it fills up to 4x faster
+HEARD_GAIN = 1 / 40             # per frame while an enemy can hear you
+SUSPICION_DECAY = 1 / 240       # per frame while the enemy senses nothing (4 s to drain)
+SUSPICIOUS_AT = 0.35            # above this the enemy stops to investigate
+SUSPICIOUS_TURN = 3             # degrees per frame a suspicious enemy turns toward you
+
+#  SNEAK
+SNEAK_SPEED = 2                 # walking is 4
+SNEAK_HEARING = 0.3             # sneaking shrinks enemy hearing range to 30%
+SNEAK_COLOR = (140, 140, 160)   # player looks dimmer while sneaking

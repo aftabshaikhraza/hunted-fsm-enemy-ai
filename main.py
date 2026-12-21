@@ -70,7 +70,7 @@ def raise_alarm(world):
     world.alerts.append([world.player.center, ALARM_RADIUS, 30])
     world.log.append(f"[{world.frame / 60:5.1f}s] ALARM! Player spotted")
     for enemy in world.enemies:
-        if state_of(enemy) in ("Wander", "Ambush", "Search"):
+        if state_of(enemy) in ("Wander", "Ambush", "Suspicious", "Search"):
             enemy.alerted_by = "the alarm"
             enemy.alert_pos = world.player.center
 
@@ -96,6 +96,27 @@ def draw_stealth_status(screen, world, font):
     rect = label.get_rect(center=(SCREEN_WIDTH // 2, TILE_SIZE // 2))
     pygame.draw.rect(screen, (0, 0, 0), rect.inflate(16, 8))
     screen.blit(label, rect)
+
+
+def draw_suspicion(screen, world, font):
+    """Stealth only: a ? with a filling meter while an enemy is suspicious, ! once it hunts."""
+    if not world.stealth:
+        return
+    for enemy in world.enemies:
+        hunting = state_of(enemy) in ("Chase", "Attack")
+        if not hunting and enemy.suspicion <= 0:
+            continue
+
+        x = enemy.rect.right + 9
+        mark, color = ("!", DEFEAT_COLOR) if hunting else ("?", YELLOW)
+        label = font.render(mark, True, color)
+        screen.blit(label, label.get_rect(midbottom=(x, enemy.rect.top + 16)))
+
+        if not hunting:     # vertical meter that fills from the bottom
+            bar = pygame.Rect(x - 3, enemy.rect.top + 18, 6, 18)
+            filled = int(bar.height * enemy.suspicion)
+            pygame.draw.rect(screen, (50, 50, 70), bar)
+            pygame.draw.rect(screen, color, (bar.x, bar.bottom - filled, bar.width, filled))
 
 
 def pause_options(level_index):
@@ -319,6 +340,7 @@ def main():
 
         if show_debug:
             draw_debug_over(screen, world, font)
+        draw_suspicion(screen, world, medium_font)
 
         draw_panel(screen, world, (font, small_font, title_font), flags)
         if game_state in ("playing", "paused"):

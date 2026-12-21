@@ -1,8 +1,8 @@
 import random
 import pygame
-from settings import TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT
+from settings import TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT, SUSPICIOUS_AT, SUSPICIOUS_TURN
 from fsm import State
-from perception import can_see, has_line_of_sight
+from perception import can_see, has_line_of_sight, update_suspicion
 from projectile import Projectile
 
 DIRECTIONS = [
@@ -14,7 +14,7 @@ DIRECTIONS = [
 ]
 
 ROOM_CENTER = pygame.Vector2(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
-IDLE_STATES = ("Wander", "Ambush", "Search")
+IDLE_STATES = ("Wander", "Ambush", "Suspicious", "Search")
 
 
 #  HELPER FUNCTIONS
@@ -34,6 +34,17 @@ def should_flee(enemy):
 def idle(enemy):
     """The state this enemy returns to when it has nothing to do (set per type)."""
     return enemy.cfg["idle_state"]
+
+
+def notices_player(enemy, world):
+    """Combat maps, or after the alarm: instant (vision cone or hearing).
+    Stealth levels before the alarm: the suspicion meter has to fill up first."""
+    player = world.player
+    if not player.alive:
+        return False
+    if world.stealth and not world.spotted:
+        return update_suspicion(enemy, player, world.walls)
+    return can_see(enemy, player, world.walls)
 
 
 def alert_allies(enemy, world):
@@ -104,11 +115,13 @@ class WanderState(State):
             return "Flee", "low health"
         if enemy.was_hit:
             return "Chase", "got hit"
-        if world.player.alive and can_see(enemy, world.player, world.walls):
+        if notices_player(enemy, world):
             alert_allies(enemy, world)
             return "Chase", "spotted player"
         if enemy.alerted_by:
             return "Chase", f"alerted by {enemy.alerted_by}"
+        if enemy.suspicion >= SUSPICIOUS_AT:
+            return "Suspicious", "noticed something"
 
         #  BEHAVIOR
         enemy.timer -= 1
@@ -139,7 +152,7 @@ class AmbushState(State):
             return "Flee", "low health"
         if enemy.was_hit:
             return "Chase", "got hit"
-        if player.alive and can_see(enemy, player, world.walls):
+        if notices_player(enemy, world):
             alert_allies(enemy, world)
             in_range = distance_to_player(enemy, world) <= enemy.cfg["attack_range"]
             if in_range and has_line_of_sight(enemy.center, player.center, world.walls):
@@ -147,6 +160,8 @@ class AmbushState(State):
             return "Chase", "spotted player"
         if enemy.alerted_by:
             return "Chase", f"alerted by {enemy.alerted_by}"
+        if enemy.suspicion >= SUSPICIOUS_AT:
+            return "Suspicious", "noticed something"
 
         #  BEHAVIOR
         if enemy.path:
@@ -156,6 +171,40 @@ class AmbushState(State):
         to_center = ROOM_CENTER - enemy.center
         if to_center.length() > 0:
             enemy.facing = to_center.normalize()
+        return None
+
+
+class SuspiciousState(State):
+    """Stealth levels only: something caught the enemy's attention.
+    Stop, turn toward it, and wait: the meter fills (-> Chase) or drains (-> back to idle).
+    Enter at SUSPICIOUS_AT but only leave at 0, so it doesn't flicker (hysteresis)."""
+
+    name = "Suspicious"
+
+    def enter(self, enemy, world):
+        enemy.path = []
+
+    def update(self, enemy, world):
+        #  TRANSITION CHECKS
+        if should_flee(enemy):
+            return "Flee", "low health"
+        if enemy.was_hit:
+            return "Chase", "got hit"
+        if notices_player(enemy, world):
+            alert_allies(enemy, world)
+            return "Chase", "spotted player"
+        if enemy.alerted_by:
+            return "Chase", f"alerted by {enemy.alerted_by}"
+        if enemy.suspicion <= 0:
+            return idle(enemy), "lost interest"
+
+        #  BEHAVIOR: turn toward where something was noticed
+        if enemy.suspect_pos is not None:
+            to_spot = enemy.suspect_pos - enemy.center
+            if to_spot.length() > 0:
+                angle = (enemy.facing.angle_to(to_spot) + 180) % 360 - 180
+                step = max(-SUSPICIOUS_TURN, min(SUSPICIOUS_TURN, angle))
+                enemy.facing = enemy.facing.rotate(step)
         return None
 
 
@@ -234,7 +283,7 @@ class SearchState(State):
             return "Flee", "low health"
         if enemy.was_hit:
             return "Chase", "got hit"
-        if player.alive and can_see(enemy, player, world.walls):
+        if notices_player(enemy, world):
             alert_allies(enemy, world)
             return "Chase", "found player"
         if enemy.alerted_by:

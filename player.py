@@ -14,6 +14,8 @@ class Player(Entity):
         self.attack_cooldown = 0               # > 0 while waiting to swing again
         self.hit_this_swing = []               # enemies already hit (one hit per swing)
 
+        self.sneaking = False                  # holding C: slower and much quieter
+
         #  DODGE ROLL
         self.move_direction = pygame.Vector2(0, 0)   # arrow keys held last frame
         self.roll_direction = pygame.Vector2(0, 0)
@@ -69,6 +71,7 @@ class Player(Entity):
 
         if not self.alive:
             self.velocity = pygame.Vector2(0, 0)
+            self.sneaking = False
             self.roll_timer = 0
             self.trail = []
             return
@@ -86,6 +89,7 @@ class Player(Entity):
         if direction.length() > 0:
             direction = direction.normalize()
         self.move_direction = direction
+        self.sneaking = keys[pygame.K_c]
 
         #  ROLL (overrides normal movement)
         if self.rolling:
@@ -101,7 +105,8 @@ class Player(Entity):
             self.trail.pop(0)                  # let the afterimage fade out
         if direction.length() > 0:
             self.facing = direction
-        self.velocity = direction * self.speed
+        speed = SNEAK_SPEED if self.sneaking else self.speed
+        self.velocity = direction * speed
         self.move(self.velocity.x, self.velocity.y, world.walls)
 
         #  ATTACK
@@ -121,9 +126,11 @@ class Player(Entity):
             ghost.fill((*ROLL_COLOR, alpha))
             screen.blit(ghost, rect.topleft)
 
-        #  BODY (light blue while invulnerable)
+        #  BODY (light blue while invulnerable, dimmer while sneaking)
         if self.dodging:
             pygame.draw.rect(screen, ROLL_COLOR, self.rect)
+        elif self.sneaking and self.invuln_timer == 0:
+            pygame.draw.rect(screen, SNEAK_COLOR, self.rect)
         else:
             super().draw(screen)
 

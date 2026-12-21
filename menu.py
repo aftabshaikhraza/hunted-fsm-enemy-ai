@@ -8,6 +8,7 @@ CONTROLS_LIST = [
     ("Arrow keys", "Move"),
     ("J / Space", "Attack"),
     ("Shift / K", "Dodge roll"),
+    ("C (hold)", "Sneak"),
     ("P / Esc", "Pause menu"),
     ("N", "New random map / next level after a win"),
     ("R", "Retry after win or death"),
@@ -100,7 +101,7 @@ def draw_controls_screen(screen, fonts):
     draw_text(screen, huge_font, "CONTROLS", ACCENT_COLOR, (cx, 110), shadow=True)
 
     for i, (key, action) in enumerate(CONTROLS_LIST):
-        y = 200 + i * 40
+        y = 190 + i * 36
         key_text = medium_font.render(key, True, ACCENT_COLOR)
         screen.blit(key_text, key_text.get_rect(midright=(cx - 20, y)))
         action_text = medium_font.render(action, True, WHITE)
