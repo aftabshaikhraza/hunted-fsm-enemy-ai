@@ -68,4 +68,46 @@ Levels live in the `levels/` folder as text files with 12 rows of 16 characters:
 | Character | Meaning |
 | --- | --- |
 | `#` | Wall |
-| `.` |
+| `.` | Floor |
+| `@` | Player start (exactly one) |
+| `S` | Spider |
+| `P` | Pig Folk |
+
+The file name sets the order and the display name: `05_my_level.txt` shows up as "My Level". The loader checks the size, characters, wall border, player start, at least one enemy, and that every floor tile is reachable. Broken files are skipped with a message in the terminal explaining what's wrong.
+
+Included levels: **Crossroads**, **Sniper Gallery**, **The Maze**, and **Arena**.
+
+## Project structure
+
+| File | Purpose |
+| --- | --- |
+| `main.py` | Game loop, screen states, win/lose screens |
+| `menu.py` | Main menu, level select, pause menu, controls screen |
+| `fsm.py` | Generic `State` and `StateMachine` classes |
+| `states.py` | All six behavior states |
+| `perception.py` | Vision cone, hearing, line of sight |
+| `pathfinding.py` | A\* on the tile grid |
+| `enemy_types.py` | Spider and Pig Folk configurations |
+| `enemy.py` | Enemy class (movement, path following, separation) |
+| `player.py` | Player movement and combat |
+| `entity.py` | Shared movement, collision, health, knockback |
+| `projectile.py` | Ranged attacks |
+| `level_gen.py` | Random map generator with connectivity check |
+| `level_loader.py` | Reads and validates level files |
+| `levels/` | Hand-designed level files |
+| `debug.py` | Debug overlay and side panel |
+| `tilemap.py`, `world.py`, `settings.py` | Map, shared world state, constants |
+
+## Roadmap
+
+- Dodge roll with brief invulnerability
+- Stealth mode: reach the exit without being seen
+- A behavior-tree boss for comparison with the FSM
+- New enemy types (Brute, Scout, Healer)
+- Shifting walls that force enemies to re-plan paths live
+- Sprites, sound, and a playable browser build
+
+## Author
+
+**Aftab Shaikh**: MS in Artificial Intelligence, Northeastern University
+[Portfolio](https://portfolio-site-teal-chi.vercel.app/)
