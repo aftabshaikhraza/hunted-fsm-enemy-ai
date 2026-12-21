@@ -67,3 +67,12 @@ PILLARS_MAX = 9
 PLAYER_SAFE_RADIUS = 2      # tiles kept clear around the player spawn
 MIN_ENEMY_DISTANCE = 6      # enemies spawn at least this many tiles from the player
 ENEMY_SPACING = 3           # enemies spawn at least this many tiles apart
+
+
+#  DODGE ROLL
+ROLL_SPEED = 9                  # pixels per frame while rolling (walking is 4)
+ROLL_FRAMES = 14                # how long a roll lasts
+ROLL_IFRAMES = 11               # invulnerable for the first 11 frames, then a short recovery
+ROLL_COOLDOWN = 50              # frames before you can roll again
+ROLL_TRAIL = 6                  # afterimages drawn behind a roll
+ROLL_COLOR = (120, 220, 255)    # light blue

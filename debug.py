@@ -134,14 +134,13 @@ def draw_panel(screen, world, fonts, flags):
     y += 8
 
     #  CONTROLS
-    for line in ["Arrow keys move    J / Space attack",
+    for line in ["Arrow keys move    J / Space attack    Shift roll",
                  "T debug    P / Esc pause    M slow-mo    N new map"]:
         screen.blit(small.render(line, True, gray), (x, y))
         y += 15
 
     on_off = lambda v: "ON" if v else "off"
-    status = (f"Debug: {on_off(flags['debug'])}    Paused: {on_off(flags['paused'])}"
-              f"    Slow-mo: {on_off(flags['slow'])}")
+    status = f"Debug: {on_off(flags['debug'])}    Paused: {on_off(flags['paused'])}    Slow-mo: {on_off(flags['slow'])}"
     screen.blit(small.render(status, True, WHITE), (x, y + 4))
     y += 26
 

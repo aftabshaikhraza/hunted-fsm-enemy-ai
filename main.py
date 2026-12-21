@@ -19,6 +19,7 @@ ENEMY_LINEUP = [SPIDER, SPIDER, PIG_FOLK, PIG_FOLK]
 CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
 BACK_KEYS = (pygame.K_ESCAPE, pygame.K_BACKSPACE)
 PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
+ROLL_KEYS = (pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_k)
 
 
 def tile_to_spawn(tile, size=36):
@@ -205,6 +206,8 @@ def main():
                 game_over = not world.player.alive or not world.enemies
                 if event.key in (pygame.K_j, pygame.K_SPACE):
                     world.player.start_attack()
+                if event.key in ROLL_KEYS:
+                        world.player.start_roll()
                 if event.key == pygame.K_t:
                     flags["debug"] = not flags["debug"]
                 if event.key == pygame.K_m:

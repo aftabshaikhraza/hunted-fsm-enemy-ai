@@ -29,9 +29,9 @@ class Projectile:
                 self.alive = False
                 return
 
-        # Hit the player
+        # Hit the player (a dodge roll passes straight through)
         player = world.player
-        if player.alive and player.rect.colliderect(self.rect):
+        if player.alive and not player.dodging and player.rect.colliderect(self.rect):
             player.take_damage(self.damage, self.pos)
             self.alive = False
 

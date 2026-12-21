@@ -7,6 +7,7 @@ MAIN_MENU_OPTIONS = ["Random map", "Levels", "Controls", "Quit"]
 CONTROLS_LIST = [
     ("Arrow keys", "Move"),
     ("J / Space", "Attack"),
+    ("Shift / K", "Dodge roll"),
     ("P / Esc", "Pause menu"),
     ("N", "New random map / next level after a win"),
     ("R", "Retry after win or death"),
