@@ -1,6 +1,7 @@
 import pygame
 from settings import *
 from entity import Entity
+from shapes import draw_player
 
 
 class Player(Entity):
@@ -123,16 +124,17 @@ class Player(Entity):
         for i, rect in enumerate(self.trail):
             alpha = int(120 * (i + 1) / (len(self.trail) + 1))
             ghost = pygame.Surface(rect.size, pygame.SRCALPHA)
-            ghost.fill((*ROLL_COLOR, alpha))
+            pygame.draw.circle(ghost, (*ROLL_COLOR, alpha), (rect.width // 2, rect.height // 2), 16)
             screen.blit(ghost, rect.topleft)
 
         #  BODY (light blue while invulnerable, dimmer while sneaking)
         if self.dodging:
-            pygame.draw.rect(screen, ROLL_COLOR, self.rect)
-        elif self.sneaking and self.invuln_timer == 0:
-            pygame.draw.rect(screen, SNEAK_COLOR, self.rect)
+            color = ROLL_COLOR
+        elif self.sneaking:
+            color = self.body_color(SNEAK_COLOR)
         else:
-            super().draw(screen)
+            color = self.body_color()
+        draw_player(screen, self.center, self.facing, color)
 
         if self.attack_timer > 0:
             pygame.draw.rect(screen, YELLOW, self.attack_rect(), 2)

@@ -80,11 +80,14 @@ class Entity:
         else:
             self.knockback = pygame.Vector2(0, 0)
 
-    def draw(self, screen):
-        color = self.color
+    def body_color(self, color=None):
+        """The color to draw with: flickers to HIT_FLASH right after being hit."""
         if self.invuln_timer > 0 and (self.invuln_timer // 4) % 2 == 0:
-            color = HIT_FLASH                         # flicker when recently hit
-        pygame.draw.rect(screen, color, self.rect)
+            return HIT_FLASH
+        return color if color is not None else self.color
+
+    def draw(self, screen):
+        pygame.draw.rect(screen, self.body_color(), self.rect)
 
     def draw_health_bar(self, screen):
         ratio = self.hp / self.max_hp
