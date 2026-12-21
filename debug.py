@@ -85,7 +85,14 @@ def draw_debug_under(screen, world):
             pygame.draw.line(screen, MEMORY_COLOR, (x - 6, y + 6), (x + 6, y - 6), 2)
 
         # Ambush post
-        if enemy.cfg["idle_state"] == "Ambush":
+               # Patrol route (loop through the waypoints)
+        if enemy.route:
+            pygame.draw.lines(screen, STATE_COLORS["Patrol"], True, enemy.route, 1)
+            for point in enemy.route:
+                pygame.draw.circle(screen, STATE_COLORS["Patrol"], point, 4, 1)
+
+        # Ambush post
+        elif enemy.cfg["idle_state"] == "Ambush":
             hx, hy = enemy.home
             pygame.draw.rect(screen, STATE_COLORS["Ambush"], (hx - 5, hy - 5, 10, 10), 1)
 

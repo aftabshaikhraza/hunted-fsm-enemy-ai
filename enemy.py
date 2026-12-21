@@ -3,7 +3,7 @@ from settings import *
 from entity import Entity
 from fsm import StateMachine
 from pathfinding import astar
-from states import (WanderState, AmbushState, SuspiciousState, ChaseState,
+from states import (WanderState, AmbushState, PatrolState, SuspiciousState, ChaseState,
                     SearchState, AttackState, FleeState)
 
 
@@ -13,7 +13,7 @@ class Enemy(Entity):
 
     count = 0   # used to give each enemy a unique name like "Spider#1"
 
-    def __init__(self, x, y, cfg):
+    def __init__(self, x, y, cfg, route=None):
         super().__init__(x, y, cfg["size"], cfg["wander_speed"], cfg["color"],
                          max_hp=cfg["max_hp"], invuln_frames=10)
         self.cfg = cfg
@@ -40,18 +40,28 @@ class Enemy(Entity):
         self.suspicion = 0.0                            # stealth detection meter (0 to 1)
         self.suspect_pos = None                         # where it last sensed the player
 
+
+
+        #  PATROL (only if the level file gave this enemy a route)
+        half = TILE_SIZE / 2
+        self.route = [pygame.Vector2(c * TILE_SIZE + half, r * TILE_SIZE + half)
+                      for c, r in route] if route else []
+        self.route_index = 0
+        self.look_base = pygame.Vector2(self.facing)   # direction to sweep around at a waypoint
+
         self.fsm = StateMachine(
             owner=self,
             states={
                 "Wander": WanderState(),
                 "Ambush": AmbushState(),
+                "Patrol": PatrolState(),
                 "Suspicious": SuspiciousState(),
                 "Chase": ChaseState(),
                 "Search": SearchState(),
                 "Attack": AttackState(),
                 "Flee": FleeState(),
             },
-            start_state=cfg["idle_state"],
+            start_state="Patrol" if self.route else cfg["idle_state"]
         )
 
     def take_damage(self, amount, source_pos):

@@ -60,6 +60,7 @@ STATE_COLORS = {
     "Attack": (235, 60, 60),     # red
     "Flee":   (80, 160, 255),    # blue
     "Suspicious": (90, 220, 200),    # teal (stealth levels only)
+    "Patrol": (240, 140, 200),   # pink (enemies with a route in the level file)
 }
 
 #  RANDOM MAP GENERATION
@@ -94,3 +95,8 @@ SUSPICIOUS_TURN = 3             # degrees per frame a suspicious enemy turns tow
 SNEAK_SPEED = 2                 # walking is 4
 SNEAK_HEARING = 0.3             # sneaking shrinks enemy hearing range to 30%
 SNEAK_COLOR = (140, 140, 160)   # player looks dimmer while sneaking
+
+
+#  PATROL
+PATROL_PAUSE = 50               # frames spent looking around at each waypoint
+PATROL_LOOK_ANGLE = 50          # how far (degrees) the view sweeps left and right while paused

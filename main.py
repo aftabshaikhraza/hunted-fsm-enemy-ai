@@ -33,7 +33,7 @@ def create_world(level=None):
     if level is None:
         seed = random.randint(0, 999999)
         layout, player_tile, enemy_tiles = generate_level(seed, len(ENEMY_LINEUP))
-        spawns = list(zip(enemy_tiles, ENEMY_LINEUP))
+        spawns = [(tile, cfg, None) for tile, cfg in zip(enemy_tiles, ENEMY_LINEUP)]
         log_line = f"New map #{seed}"
     else:
         seed = None
@@ -47,7 +47,8 @@ def create_world(level=None):
     world.exit_tile = level["exit"] if level else None
 
     Enemy.count = 0     # names restart at #1 on every new map
-    world.enemies = [Enemy(*tile_to_spawn(tile, cfg["size"]), cfg) for tile, cfg in spawns]
+    world.enemies = [Enemy(*tile_to_spawn(tile, cfg["size"]), cfg, route)
+                     for tile, cfg, route in spawns]
     world.log.append(f"[  0.0s] {log_line}")
     return world
 
@@ -70,7 +71,7 @@ def raise_alarm(world):
     world.alerts.append([world.player.center, ALARM_RADIUS, 30])
     world.log.append(f"[{world.frame / 60:5.1f}s] ALARM! Player spotted")
     for enemy in world.enemies:
-        if state_of(enemy) in ("Wander", "Ambush", "Suspicious", "Search"):
+        if state_of(enemy) in ("Wander", "Ambush", "Patrol", "Suspicious", "Search"):
             enemy.alerted_by = "the alarm"
             enemy.alert_pos = world.player.center
 

@@ -1,6 +1,8 @@
+import math
 import random
 import pygame
-from settings import TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT, SUSPICIOUS_AT, SUSPICIOUS_TURN
+from settings import (TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT, SUSPICIOUS_AT, SUSPICIOUS_TURN,
+                      PATROL_PAUSE, PATROL_LOOK_ANGLE)
 from fsm import State
 from perception import can_see, has_line_of_sight, update_suspicion
 from projectile import Projectile
@@ -14,7 +16,7 @@ DIRECTIONS = [
 ]
 
 ROOM_CENTER = pygame.Vector2(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
-IDLE_STATES = ("Wander", "Ambush", "Suspicious", "Search")
+IDLE_STATES = ("Wander", "Ambush", "Patrol", "Suspicious", "Search")
 
 
 #  HELPER FUNCTIONS
@@ -32,7 +34,10 @@ def should_flee(enemy):
 
 
 def idle(enemy):
-    """The state this enemy returns to when it has nothing to do (set per type)."""
+    """The state this enemy returns to when it has nothing to do.
+    Patrol if the level gave it a route, otherwise its type's default."""
+    if enemy.route:
+        return "Patrol"
     return enemy.cfg["idle_state"]
 
 
@@ -171,6 +176,47 @@ class AmbushState(State):
         to_center = ROOM_CENTER - enemy.center
         if to_center.length() > 0:
             enemy.facing = to_center.normalize()
+        return None
+
+class PatrolState(State):
+    """Walk a fixed route from the level file, pausing at each waypoint to look around.
+    Predictable on purpose: stealth players can learn the pattern and time their moves."""
+
+    name = "Patrol"
+
+    def enter(self, enemy, world):
+        enemy.was_hit = False      # forget hits from previous states
+        enemy.look_timer = 0
+        enemy.set_path_to(enemy.route[enemy.route_index], world)
+
+    def update(self, enemy, world):
+        #  TRANSITION CHECKS
+        if should_flee(enemy):
+            return "Flee", "low health"
+        if enemy.was_hit:
+            return "Chase", "got hit"
+        if notices_player(enemy, world):
+            alert_allies(enemy, world)
+            return "Chase", "spotted player"
+        if enemy.alerted_by:
+            return "Chase", f"alerted by {enemy.alerted_by}"
+        if enemy.suspicion >= SUSPICIOUS_AT:
+            return "Suspicious", "noticed something"
+
+        #  BEHAVIOR: paused at a waypoint, sweeping the view left and right
+        if enemy.look_timer > 0:
+            enemy.look_timer -= 1
+            t = PATROL_PAUSE - enemy.look_timer
+            enemy.facing = enemy.look_base.rotate(PATROL_LOOK_ANGLE * math.sin(t * 0.12))
+            if enemy.look_timer == 0:
+                enemy.route_index = (enemy.route_index + 1) % len(enemy.route)
+                enemy.set_path_to(enemy.route[enemy.route_index], world)
+            return None
+
+        #  BEHAVIOR: walking to the next waypoint
+        if enemy.follow_path(enemy.cfg["wander_speed"], world.walls):
+            enemy.look_timer = PATROL_PAUSE
+            enemy.look_base = pygame.Vector2(enemy.facing)
         return None
 
 
