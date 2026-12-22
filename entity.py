@@ -21,6 +21,9 @@ class Entity:
         #  KNOCKBACK
         self.knockback = pygame.Vector2(0, 0)
 
+        #  HITS THIS FRAME (main.py turns these into sparks and damage numbers)
+        self.damage_taken = []
+
     @property
     def center(self):
         """Center point of the entity. AI uses this for distance checks."""
@@ -63,6 +66,7 @@ class Entity:
 
         self.hp = max(0, self.hp - amount)
         self.invuln_timer = self.invuln_frames
+        self.damage_taken.append(amount)
 
         push = self.center - pygame.Vector2(source_pos)
         if push.length() > 0:

@@ -179,6 +179,7 @@ class Boss(Entity):
             self.enraged = True
             self.start("enrage", "roar", self.cfg["roar_time"])
             world.alerts.append([self.center, 300, 30])
+            world.effects.shake(10)
             self.log(world, "ENRAGED, summoning spiders")
             self.summon(world)
 
@@ -220,6 +221,8 @@ class Boss(Entity):
         self.timer -= 1
         if (self.pos - old_pos).length() < speed * 0.5:       # slammed into a wall
             self.stun_timer = self.cfg["stun_time"]
+            world.effects.shake(12)
+            world.effects.sparks(self.center + self.charge_dir * 26, WALL_COLOR, 14, 5, size=4)
             self.log(world, "hit a wall, stunned")
             return self.finish("charge")
         if self.timer <= 0:
@@ -239,6 +242,8 @@ class Boss(Entity):
         if player.alive and self.distance_to_player(world) <= self.cfg["attack_range"]:
             player.take_damage(self.cfg["slam_damage"], self.center)
         world.alerts.append([self.center, self.cfg["attack_range"], 20])
+        world.effects.shake(8)
+        world.effects.sparks(self.center, (200, 120, 255), 20, 6, size=4)
         return self.finish("slam")
 
     def volley(self, world):

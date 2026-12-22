@@ -162,6 +162,7 @@ def main():
     huge_font = pygame.font.Font(None, 96)
     medium_font = pygame.font.Font(None, 30)
     menu_fonts = (huge_font, big_font, medium_font, font)
+    view = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))    # the map is drawn here, then shaken
 
     world = create_world()      # shown frozen behind the menu
     flags = {"debug": True, "paused": False, "slow": False}
@@ -316,6 +317,13 @@ def main():
                 alert[2] -= 1
             world.alerts = [a for a in world.alerts if a[2] > 0]
 
+            #  EFFECTS (turn this frame's hits into sparks, numbers and shake)
+            for entity in [world.player] + world.enemies:
+                for amount in entity.damage_taken:
+                    world.effects.hit(entity, amount, is_player=entity is world.player)
+                entity.damage_taken.clear()
+            world.effects.update()
+
             # Remove dead enemies
             for enemy in world.enemies:
                 if not enemy.alive:
@@ -328,23 +336,27 @@ def main():
             if game_over and world.end_time is None:
                 world.end_time = world.frame / 60
 
-        # 3. DRAW
-        world.tilemap.draw(screen)
-        draw_exit(screen, world, font)
+        # 3. DRAW (the map goes on its own surface so it can shake without moving the panel)
+        world.tilemap.draw(view)
+        draw_exit(view, world, font)
 
         show_debug = flags["debug"] and game_state in ("playing", "paused")
         if show_debug:
-            draw_debug_under(screen, world)
+            draw_debug_under(view, world)
 
         for enemy in world.enemies:
-            enemy.draw(screen)
-        world.player.draw(screen)
+            enemy.draw(view)
+        world.player.draw(view)
         for projectile in world.projectiles:
-            projectile.draw(screen)
+            projectile.draw(view)
 
         if show_debug:
-            draw_debug_over(screen, world, font)
-        draw_suspicion(screen, world, medium_font)
+            draw_debug_over(view, world, font)
+        draw_suspicion(view, world, medium_font)
+        world.effects.draw(view)
+
+        screen.fill(BLACK, (0, 0, SCREEN_WIDTH, SCREEN_HEIGHT))
+        screen.blit(view, world.effects.offset())
 
         draw_panel(screen, world, (font, small_font, title_font), flags)
         if game_state in ("playing", "paused"):

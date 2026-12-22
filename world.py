@@ -1,3 +1,6 @@
+from effects import Effects
+
+
 class World:
     """Everything the AI needs to know about, in one place."""
 
@@ -12,6 +15,7 @@ class World:
         self.frame = 0           # frames since start (used for log timestamps)
         self.end_time = None     # seconds when the game was won or lost
         self.seed = None         # map seed (same seed = same layout)
+        self.effects = Effects() # screen shake, sparks, damage numbers (visual only)
 
         #  STEALTH (only used on levels with an exit)
         self.exit_tile = None    # (col, row) of the exit, None on combat maps
