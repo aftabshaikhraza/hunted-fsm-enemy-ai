@@ -1,0 +1,9 @@
+import os
+import sys
+
+#  TEST SETUP
+# Run pygame without opening a window, and let tests import the game modules
+# (main.py, fsm.py, ...) from the project folder.
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
