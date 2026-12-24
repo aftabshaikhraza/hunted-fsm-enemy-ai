@@ -71,12 +71,15 @@ def draw_level_select(screen, fonts, names, selected):
     cx = WINDOW_WIDTH // 2
 
     draw_shade(screen)
-    draw_text(screen, huge_font, "LEVELS", ACCENT_COLOR, (cx, 110), shadow=True)
+    draw_text(screen, huge_font, "LEVELS", ACCENT_COLOR, (cx, 90), shadow=True)
 
     if not names:
         draw_text(screen, medium_font, "No level files found in the levels folder",
-                  WHITE, (cx, 190))
-    draw_options(screen, option_font, names + ["Back"], selected, 210, spacing=50)
+                  WHITE, (cx, 170))
+    # Spacing shrinks as levels are added, so Back never runs into the hint at the bottom
+    entries = len(names) + 1
+    spacing = min(50, (SCREEN_HEIGHT - 90 - 170) // max(1, entries - 1))
+    draw_options(screen, option_font, names + ["Back"], selected, 170, spacing=spacing)
 
     draw_text(screen, small_font, "Up / Down to choose      Enter to play      Esc to go back",
               MENU_TEXT_COLOR, (cx, SCREEN_HEIGHT - 40))
