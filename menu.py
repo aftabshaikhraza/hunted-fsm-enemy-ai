@@ -1,8 +1,11 @@
+import sys
 import pygame
 from settings import *
 
-#  MENU CONTENT
-MAIN_MENU_OPTIONS = ["Random map", "Levels", "Controls", "Quit"]
+#  MENU CONTENT (no Quit in the browser build: you just close the tab)
+MAIN_MENU_OPTIONS = ["Random map", "Levels", "Controls"]
+if sys.platform != "emscripten":
+    MAIN_MENU_OPTIONS.append("Quit")
 
 CONTROLS_LIST = [
     ("Arrow keys", "Move"),

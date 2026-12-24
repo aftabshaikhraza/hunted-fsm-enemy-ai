@@ -1,4 +1,6 @@
+import asyncio
 import random
+import sys
 import pygame
 from settings import *
 from tilemap import TileMap
@@ -21,6 +23,9 @@ CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
 BACK_KEYS = (pygame.K_ESCAPE, pygame.K_BACKSPACE)
 PAUSE_KEYS = (pygame.K_p, pygame.K_ESCAPE)
 ROLL_KEYS = (pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_k)
+
+#  BROWSER BUILD (pygbag runs the game in the browser, where "Quit" makes no sense)
+WEB = sys.platform == "emscripten"
 
 
 def tile_to_spawn(tile, size=36):
@@ -126,7 +131,8 @@ def draw_suspicion(screen, world, font):
 def pause_options(level_index):
     """Pause menu entries. The second one depends on the mode."""
     second = "Restart level" if level_index is not None else "New map"
-    return ["Resume", second, "Controls", "Main menu", "Quit"]
+    options = ["Resume", second, "Controls", "Main menu"]
+    return options if WEB else options + ["Quit"]
 
 
 def draw_end_screen(screen, huge_font, medium_font, heading, color, lines):
@@ -148,7 +154,7 @@ def draw_end_screen(screen, huge_font, medium_font, heading, color, lines):
         screen.blit(text, text.get_rect(center=(cx, cy + 20 + i * 28)))
 
 
-def main():
+async def main():
     #  SETUP (runs once)
     pygame.init()
     screen = pygame.display.set_mode((WINDOW_WIDTH, SCREEN_HEIGHT))
@@ -403,9 +409,10 @@ def main():
         pygame.display.flip()
         slow = flags["slow"] and game_state == "playing"
         clock.tick(15 if slow else FPS)
+        await asyncio.sleep(0)      # lets the browser build breathe (does nothing on desktop)
 
     pygame.quit()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
