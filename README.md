@@ -1,8 +1,15 @@
 # HUNTED: FSM and Behavior Tree Enemy AI
 
+### ▶ [Play in your browser](https://aftabshaikh.itch.io/hunted) (no install needed)
+
 A top-down 2D action and stealth game where enemies **see, hear, hunt, search, and flee**, built from scratch in Python and Pygame. It started as my Game AI course final project at Northeastern University and grew into a showcase of classic game AI techniques.
 
-Regular enemies are driven by a **finite state machine**: three very different enemy behaviors share the exact same state code, with personalities coming entirely from configuration. The boss is driven by a **behavior tree**, so both approaches can be compared side by side in the same game.
+Regular enemies are driven by a **finite state machine**: very different enemy behaviors share the exact same state code, with personalities coming entirely from configuration. The boss is driven by a **behavior tree**, so both approaches can be compared side by side in the same game. ([Read the FSM vs. behavior tree comparison](docs/FSM_vs_BT.md))
+
+| Combat | Stealth | Boss |
+| --- | --- | --- |
+| ![Enemies chasing, attacking, and pathfinding around pillars](docs/gifs/arena.gif) | ![Sneaking past a patrol until the alarm goes off](docs/gifs/stealth.gif) | ![The behavior-tree boss charging, getting stunned, and enraging](docs/gifs/boss.gif) |
+| FSM enemies chase, flank pillars with A\*, and attack | Detection meters, patrols, alarm, and search | Behavior-tree boss with telegraphed attacks |
 
 ## Features
 
@@ -37,6 +44,11 @@ Regular enemies are driven by a **finite state machine**: three very different e
 - Sword attack, plus a **dodge roll** with invulnerability frames, a short recovery, and a cooldown
 - Rolls pass straight through projectiles and throw off predictive aim
 
+### Game feel
+- **Screen shake** scaled to impact (getting hit shakes more than hitting; boss slams and wall crashes shake the most), applied only to the map so the debug panel stays readable
+- **Hit sparks**, **death bursts**, and **floating damage numbers** (gold for bonus damage on a stunned boss)
+- Drawn character shapes that face where they're looking: a Spider with walking legs, a Pig Folk whose eyes glow while hiding, and an armored, horned boss
+
 ### Game modes and levels
 - **Random maps**: a new seeded layout every round with varied pillar shapes, a safe zone around the player, a flood-fill check that every floor tile is reachable, and enemies spawned far away and spread apart
 - **Hand-designed levels**: plain text files with spawn markers, exits, and patrol routes, validated on load
@@ -47,6 +59,10 @@ Regular enemies are driven by a **finite state machine**: three very different e
 Vision cones clipped by walls, hearing and attack ranges, A\* paths, last-known-position markers, patrol routes, alert rings, per-enemy state labels with timers, HP threshold ticks, and a live transition log.
 
 ## How to run
+
+**In the browser:** [aftabshaikh.itch.io/hunted](https://aftabshaikh.itch.io/hunted). Click the game once so it can take keyboard input.
+
+**On your computer:**
 
 ```bash
 pip install -r requirements.txt
@@ -116,6 +132,23 @@ Each `route` line lists waypoints in walking order and goes to the enemy standin
 
 The file name sets the order and the display name: `08_my_level.txt` shows up as "My Level". The loader checks the size, characters, wall border, player start, exits, waypoints and routes, and that every floor tile is reachable. Broken files are skipped with a message in the terminal explaining what's wrong.
 
+## Tests
+
+94 unit tests cover A\* (shortest paths, no corner-cutting, admissible heuristic), the FSM (transition order, logging, timers), the behavior tree (priorities, sequences, running branches), perception and the stealth meter, the random map generator (40 seeds checked for borders, reachability, and spacing), level validation, and boss behavior.
+
+```bash
+python3 -m pytest
+```
+
+## Browser build
+
+The web version is built with [pygbag](https://github.com/pygame-web/pygbag), which runs Python and Pygame in the browser through WebAssembly. The game loop is `async` and yields to the browser once per frame; the same code runs unchanged on desktop.
+
+```bash
+pip install pygbag
+python3 -m pygbag --build --archive <project-folder>    # creates build/web.zip for itch.io
+```
+
 ## Project structure
 
 | File | Purpose |
@@ -132,6 +165,7 @@ The file name sets the order and the display name: `08_my_level.txt` shows up as
 | `enemy.py` | Enemy class (movement, path following, separation, patrol route) |
 | `player.py` | Player movement, combat, dodge roll, sneaking |
 | `entity.py` | Shared movement, collision, health, knockback |
+| `effects.py` | Screen shake, sparks, death bursts, damage numbers |
 | `shapes.py` | Drawn character shapes |
 | `projectile.py` | Ranged attacks |
 | `level_gen.py` | Random map generator with connectivity check |
@@ -139,13 +173,15 @@ The file name sets the order and the display name: `08_my_level.txt` shows up as
 | `levels/` | Hand-designed level files |
 | `debug.py` | Debug overlay and side panel |
 | `tilemap.py`, `world.py`, `settings.py` | Map, shared world state, constants |
+| `tests/` | Unit tests (pytest) |
+| `docs/` | FSM vs. behavior tree write-up and gameplay GIFs |
 
-## Roadmap
+## Future work
 
 - New enemy types (Brute, Scout, Healer)
 - Shifting walls that force enemies to re-plan paths live
 - Squad tactics (flanking)
-- Sprites, sound, and a playable browser build
+- Sprites and sound
 
 ## Author
 
